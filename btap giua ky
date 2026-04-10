@@ -1,0 +1,211 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+void main() {
+  runApp(MyApp());
+}
+
+class Task {
+  String name;
+  DateTime time;
+  String location;
+  bool remind;
+  String method;
+
+  Task({
+    required this.name,
+    required this.time,
+    required this.location,
+    required this.remind,
+    required this.method,
+  });
+}
+
+class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: TaskListScreen(),
+    );
+  }
+}
+
+class TaskListScreen extends StatefulWidget {
+  @override
+  _TaskListScreenState createState() => _TaskListScreenState();
+}
+
+class _TaskListScreenState extends State<TaskListScreen> {
+  List<Task> tasks = [];
+
+  void addTask(Task task) {
+    setState(() {
+      tasks.add(task);
+    });
+  }
+
+  void openAddScreen() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => AddTaskScreen()),
+    );
+
+    if (result != null) {
+      addTask(result);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text("Danh sách công việc"),
+      ),
+      body: ListView.builder(
+        itemCount: tasks.length,
+        itemBuilder: (context, index) {
+          final t = tasks[index];
+          return ListTile(
+            title: Text(t.name),
+            subtitle: Text(
+                "${DateFormat('dd/MM/yyyy HH:mm').format(t.time)} - ${t.location}"),
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: openAddScreen,
+        child: Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+class AddTaskScreen extends StatefulWidget {
+  @override
+  _AddTaskScreenState createState() => _AddTaskScreenState();
+}
+
+class _AddTaskScreenState extends State<AddTaskScreen> {
+  TextEditingController nameController = TextEditingController();
+  TextEditingController locationController = TextEditingController();
+
+  DateTime? selectedDate;
+  bool remind = false;
+  String method = "Chuông";
+
+  Future pickDate() async {
+    DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2100),
+    );
+
+    if (picked != null) {
+      TimeOfDay? time = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.now(),
+      );
+
+      if (time != null) {
+        setState(() {
+          selectedDate = DateTime(
+            picked.year,
+            picked.month,
+            picked.day,
+            time.hour,
+            time.minute,
+          );
+        });
+      }
+    }
+  }
+
+  void saveTask() {
+    if (nameController.text.isEmpty || selectedDate == null) return;
+
+    Navigator.pop(
+      context,
+      Task(
+        name: nameController.text,
+        time: selectedDate!,
+        location: locationController.text,
+        remind: remind,
+        method: method,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text("Thêm công việc"),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          children: [
+            TextField(
+              controller: nameController,
+              decoration: InputDecoration(labelText: "Tên công việc"),
+            ),
+            SizedBox(height: 10),
+            TextField(
+              controller: locationController,
+              decoration: InputDecoration(labelText: "Địa điểm"),
+            ),
+            SizedBox(height: 10),
+
+            Row(
+              children: [
+                Text(selectedDate == null
+                    ? "Chọn thời gian"
+                    : DateFormat('dd/MM/yyyy HH:mm')
+                        .format(selectedDate!)),
+                Spacer(),
+                IconButton(
+                  icon: Icon(Icons.calendar_today),
+                  onPressed: pickDate,
+                )
+              ],
+            ),
+
+            SwitchListTile(
+              title: Text("Nhắc việc"),
+              value: remind,
+              onChanged: (val) {
+                setState(() {
+                  remind = val;
+                });
+              },
+            ),
+
+            DropdownButton<String>(
+              value: method,
+              items: ["Chuông", "Email", "Thông báo"]
+                  .map((e) => DropdownMenuItem(
+                        child: Text(e),
+                        value: e,
+                      ))
+                  .toList(),
+              onChanged: (val) {
+                setState(() {
+                  method = val!;
+                });
+              },
+            ),
+
+            SizedBox(height: 20),
+
+            ElevatedButton(
+              onPressed: saveTask,
+              child: Text("Ghi lại công việc"),
+            )
+          ],
+        ),
+      ),
+    );
+  }
+}
